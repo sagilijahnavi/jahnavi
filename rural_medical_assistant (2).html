@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rural Medical Diagnosis Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>') repeat;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+
+        .nav-tabs {
+            display: flex;
+            background: #34495e;
+            overflow-x: auto;
+        }
+
+        .nav-tab {
+            background: none;
+            border: none;
+            color: white;
+            padding: 15px 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .nav-tab:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .nav-tab.active {
+            background: #3498db;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e1e8ed;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        .symptom-checker {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .symptoms-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .symptom-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e1e8ed;
+            transition: all 0.3s ease;
+        }
+
+        .symptom-item:hover {
+            border-color: #3498db;
+            box-shadow: 0 2px 8px rgba(52, 152, 219, 0.1);
+        }
+
+        .symptom-item input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(52, 152, 219, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        }
+
+        .diagnosis-result {
+            background: linear-gradient(135deg, #ecf0f1 0%, #bdc3c7 100%);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 25px;
+        }
+
+        .diagnosis-item {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid #3498db;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .confidence-bar {
+            background: #ecf0f1;
+            border-radius: 10px;
+            height: 8px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #e74c3c 0%, #f39c12 50%, #27ae60 100%);
+            transition: width 0.8s ease;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            border-color: #f39c12;
+            color: #856404;
+        }
+
+        .alert-danger {
+            background: #f8d7da;
+            border-color: #e74c3c;
+            color: #721c24;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            border-color: #3498db;
+            color: #0c5460;
+        }
+
+        .vitals-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .vital-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            border: 2px solid #ecf0f1;
+            transition: all 0.3s ease;
+        }
+
+        .vital-card:hover {
+            border-color: #3498db;
+            transform: translateY(-2px);
+        }
+
+        .vital-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 10px 0;
+        }
+
+        .offline-indicator {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #e74c3c;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            z-index: 1000;
+            display: none;
+        }
+
+        .online-indicator {
+            background: #27ae60;
+        }
+
+        .lang-selector {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+        }
+
+        .lang-selector select {
+            padding: 8px 12px;
+            border-radius: 20px;
+            border: 2px solid white;
+            background: rgba(255, 255, 255, 0.9);
+            font-size: 12px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: #000;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 2s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .drug-interaction {
+            background: #fff3cd;
+            border: 2px solid #f39c12;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+
+        .critical-alert {
+            background: #f8d7da;
+            border: 2px solid #e74c3c;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="lang-selector">
+        <select id="languageSelect">
+            <option value="en">English</option>
+            <option value="hi">हिंदी</option>
+            <option value="ta">தமிழ்</option>
+            <option value="te">తెలుగు</option>
+            <option value="bn">বাংলা</option>
+        </select>
+    </div>
+
+    <div class="offline-indicator" id="offlineIndicator">
+        📶 Offline Mode Active
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1 id="mainTitle">🏥 Rural Medical Assistant</h1>
+            <p id="mainSubtitle">AI-Powered Diagnosis Support for Rural Healthcare</p>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="switchTab('diagnosis')" id="diagnosisTab">Diagnosis</button>
+            <button class="nav-tab" onclick="switchTab('vitals')" id="vitalsTab">Vital Signs</button>
+            <button class="nav-tab" onclick="switchTab('medications')" id="medicationsTab">Medications</button>
+            <button class="nav-tab" onclick="switchTab('referral')" id="referralTab">Referral</button>
+            <button class="nav-tab" onclick="switchTab('knowledge')" id="knowledgeTab">Knowledge Base</button>
+        </div>
+
+        <div class="content">
+            <!-- Diagnosis Tab -->
+            <div id="diagnosis" class="tab-content active">
+                <h2 id="patientInfoTitle">Patient Information</h2>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="patientName" id="patientNameLabel">Patient Name:</label>
+                        <input type="text" id="patientName" placeholder="Enter patient name">
+                    </div>
+                    <div class="form-group">
+                        <label for="patientAge" id="patientAgeLabel">Age:</label>
+                        <input type="number" id="patientAge" placeholder="Age in years" min="0" max="120">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="patientGender" id="patientGenderLabel">Gender:</label>
+                        <select id="patientGender">
+                            <option value="">Select Gender</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="patientWeight" id="patientWeightLabel">Weight (kg):</label>
+                        <input type="number" id="patientWeight" placeholder="Weight in kg" min="0" max="500" step="0.1">
+                    </div>
+                </div>
+
+                <div class="symptom-checker">
+                    <h3 id="symptomCheckerTitle">Symptom Checker</h3>
+                    <div class="form-group">
+                        <label for="chiefComplaint" id="chiefComplaintLabel">Chief Complaint:</label>
+                        <textarea id="chiefComplaint" rows="3" placeholder="Describe the main problem..."></textarea>
+                    </div>
+
+                    <div class="symptoms-grid" id="symptomsGrid">
+                        <!-- Symptoms will be populated by JavaScript -->
+                    </div>
+
+                    <div class="form-group">
+                        <label for="additionalSymptoms" id="additionalSymptomsLabel">Additional Symptoms:</label>
+                        <textarea id="additionalSymptoms" rows="3" placeholder="Any other symptoms not listed above..."></textarea>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="medicalHistory" id="medicalHistoryLabel">Medical History:</label>
+                    <textarea id="medicalHistory" rows="3" placeholder="Previous illnesses, surgeries, chronic conditions..."></textarea>
+                </div>
+
+                <button class="btn" onclick="analyzeDiagnosis()" id="analyzeBtn">🔍 Analyze & Diagnose</button>
+
+                <div class="loading" id="loadingDiv">
+                    <div class="spinner"></div>
+                    <p id="loadingText">Analyzing symptoms and generating diagnosis...</p>
+                </div>
+
+                <div id="diagnosisResults"></div>
+            </div>
+
+            <!-- Vital Signs Tab -->
+            <div id="vitals" class="tab-content">
+                <h2 id="vitalSignsTitle">Vital Signs Monitor</h2>
+                
+                <div class="vitals-grid">
+                    <div class="vital-card">
+                        <label for="temperature" id="temperatureLabel">Temperature (°C)</label>
+                        <input type="number" id="temperature" placeholder="37.0" step="0.1" onchange="checkVitalSigns()">
+                        <div class="vital-value" id="tempStatus">Normal</div>
+                    </div>
+                    <div class="vital-card">
+                        <label for="bloodPressureSys" id="bpSysLabel">BP Systolic</label>
+                        <input type="number" id="bloodPressureSys" placeholder="120" onchange="checkVitalSigns()">
+                        <div class="vital-value" id="bpSysStatus">Normal</div>
+                    </div>
+                    <div class="vital-card">
+                        <label for="bloodPressureDia" id="bpDiaLabel">BP Diastolic</label>
+                        <input type="number" id="bloodPressureDia" placeholder="80" onchange="checkVitalSigns()">
+                        <div class="vital-value" id="bpDiaStatus">Normal</div>
+                    </div>
+                    <div class="vital-card">
+                        <label for="heartRate" id="heartRateLabel">Heart Rate</label>
+                        <input type="number" id="heartRate" placeholder="72" onchange="checkVitalSigns()">
+                        <div class="vital-value" id="hrStatus">Normal</div>
+                    </div>
+                    <div class="vital-card">
+                        <label for="respiratoryRate" id="respRateLabel">Resp. Rate</label>
+                        <input type="number" id="respiratoryRate" placeholder="16" onchange="checkVitalSigns()">
+                        <div class="vital-value" id="rrStatus">Normal</div>
+                    </div>
+                    <div class="vital-card">
+                        <label for="oxygenSaturation" id="o2SatLabel">O2 Saturation (%)</label>
+                        <input type="number" id="oxygenSaturation" placeholder="98" onchange="checkVitalSigns()">
+                        <div class="vital-value" id="o2Status">Normal</div>
+                    </div>
+                </div>
+
+                <div id="vitalAlertsDiv"></div>
+            </div>
+
+            <!-- Medications Tab -->
+            <div id="medications" class="tab-content">
+                <h2 id="medicationsTitle">Medication Management</h2>
+                
+                <div class="form-group">
+                    <label for="currentMedications" id="currentMedicationsLabel">Current Medications:</label>
+                    <textarea id="currentMedications" rows="4" placeholder="List current medications with dosages..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="newMedication" id="newMedicationLabel">New Medication to Add:</label>
+                    <input type="text" id="newMedication" placeholder="Enter medication name">
+                </div>
+
+                <button class="btn" onclick="checkDrugInteractions()" id="checkInteractionsBtn">⚠️ Check Drug Interactions</button>
+                <button class="btn btn-secondary" onclick="getDosageRecommendation()" id="dosageRecommendationBtn">💊 Get Dosage Recommendation</button>
+
+                <div id="medicationResults"></div>
+            </div>
+
+            <!-- Referral Tab -->
+            <div id="referral" class="tab-content">
+                <h2 id="referralTitle">Specialist Referral System</h2>
+                
+                <div class="form-group">
+                    <label for="referralReason" id="referralReasonLabel">Reason for Referral:</label>
+                    <textarea id="referralReason" rows="4" placeholder="Describe why specialist consultation is needed..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="specialistType" id="specialistTypeLabel">Specialist Type:</label>
+                    <select id="specialistType">
+                        <option value="">Select Specialist</option>
+                        <option value="cardiologist">Cardiologist</option>
+                        <option value="neurologist">Neurologist</option>
+                        <option value="endocrinologist">Endocrinologist</option>
+                        <option value="pulmonologist">Pulmonologist</option>
+                        <option value="gastroenterologist">Gastroenterologist</option>
+                        <option value="orthopedic">Orthopedic Surgeon</option>
+                        <option value="dermatologist">Dermatologist</option>
+                        <option value="psychiatrist">Psychiatrist</option>
+                        <option value="ophthalmologist">Ophthalmologist</option>
+                        <option value="ent">ENT Specialist</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="urgencyLevel" id="urgencyLevelLabel">Urgency Level:</label>
+                    <select id="urgencyLevel">
+                        <option value="">Select Urgency</option>
+                        <option value="emergency">Emergency (24 hours)</option>
+                        <option value="urgent">Urgent (1 week)</option>
+                        <option value="routine">Routine (1 month)</option>
+                    </select>
+                </div>
+
+                <button class="btn" onclick="generateReferral()" id="generateReferralBtn">📋 Generate Referral</button>
+
+                <div id="referralResults"></div>
+            </div>
+
+            <!-- Knowledge Base Tab -->
+            <div id="knowledge" class="tab-content">
+                <h2 id="knowledgeTitle">Rural Health Knowledge Base</h2>
+                
+                <div class="form-group">
+                    <input type="text" id="knowledgeSearch" placeholder="Search for diseases, symptoms, treatments..." onkeyup="searchKnowledge(this.value)">
+                </div>
+
+                <div id="knowledgeResults">
+                    <div class="diagnosis-item">
+                        <h4>Common Rural Health Issues</h4>
+                        <ul>
+                            <li><strong>Malaria:</strong> Fever, chills, headache - Use rapid diagnostic tests</li>
+                            <li><strong>Dengue:</strong> High fever, severe headache, muscle pain - Monitor platelet count</li>
+                            <li><strong>Diarrheal Diseases:</strong> Loose stools, dehydration - ORS therapy</li>
+                            <li><strong>Respiratory Infections:</strong> Cough, fever, breathing difficulty</li>
+                            <li><strong>Diabetes:</strong> Excessive thirst, urination, fatigue - Blood glucose monitoring</li>
+                            <li><strong>Hypertension:</strong> Often asymptomatic - Regular BP monitoring</li>
+                            <li><strong>Anemia:</strong> Weakness, pallor, fatigue - Iron supplementation</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Treatment Protocol Modal -->
+    <div id="treatmentModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <div id="treatmentContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables for storing data
+        let patientData = {};
+        let diagnosisHistory = [];
+        let offlineMode = false;
+
+        // Language translations
+        const translations = {
+            en: {
+                mainTitle: "🏥 Rural Medical Assistant",
+                mainSubtitle: "AI-Powered Diagnosis Support for Rural Healthcare",
+                diagnosisTab: "Diagnosis",
+                vitalsTab: "Vital Signs",
+                medicationsTab: "Medications",
+                referralTab: "Referral",
+                knowledgeTab: "Knowledge Base",
+                patientInfoTitle: "Patient Information",
+                patientNameLabel: "Patient Name:",
+                patientAgeLabel: "Age:",
+                patientGenderLabel: "Gender:",
+                patientWeightLabel: "Weight (kg):",
+                symptomCheckerTitle: "Symptom Checker",
+                chiefComplaintLabel: "Chief Complaint:",
+                additionalSymptomsLabel: "Additional Symptoms:",
+                medicalHistoryLabel: "Medical History:",
+                analyzeBtn: "🔍 Analyze & Diagnose"
+            },
+            hi: {
+                mainTitle: "🏥 ग्रामीण चिकित्सा सहायक",
+                mainSubtitle: "ग्रामीण स्वास्थ्य सेवा के लिए AI-संचालित निदान सहायता",
+                diagnosisTab: "निदान",
+                vitalsTab: "महत्वपूर्ण संकेत",
+                medicationsTab: "दवाएं",
+                referralTab: "रेफरल",
+                knowledgeTab: "ज्ञान आधार",
+                patientInfoTitle: "रोगी की जानकारी",
+                patientNameLabel: "रोगी का नाम:",
+                patientAgeLabel: "आयु:",
+                patientGenderLabel: "लिंग:",
+                patientWeightLabel: "वजन (किग्रा):",
+                symptomCheckerTitle: "लक्षण जांचकर्ता",
+                chiefComplaintLabel: "मुख्य शिकायत:",
+                additionalSymptomsLabel: "अतिरिक्त लक्षण:",
+                medicalHistoryLabel: "चिकित्सा इतिहास:",
+                analyzeBtn: "🔍 विश्लेषण और निदान"
+            }
+        };
+
+        // Common symptoms for rural areas
+        const commonSymptoms = [
+            "Fever", "Headache", "Cough", "Fatigue", "Nausea", "Vomiting", 
+            "Diarrhea", "Abdominal Pain", "Chest Pain", "Shortness of Breath",
+            "Dizziness", "Joint Pain", "Muscle Aches", "Loss of Appetite",
+            "Weight Loss", "Rash", "Itching", "Swelling", "Constipation",
+            "Urinary Problems", "Vision Changes", "Hearing Problems"
+        ];
+
+        // Initialize the application
+        window.onload = function() {
+            initializeApp();
+            populateSymptoms();
+            checkConnectivity();
+            loadOfflineData();
+        };
+
+        function initializeApp() {
+            // Set up event listeners
+            document.getElementById('languageSelect').addEventListener('change', changeLanguage);
+            
+            // Check if service worker is supported
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('/service-worker.js')
+                    .then(registration => console.log('SW registered'))
+                    .catch(error => console.log('SW registration failed'));
+            }
+        }
+
+        function populateSymptoms() {
+            const symptomsGrid = document.getElementById('symptomsGrid');
+            symptomsGrid.innerHTML = '';
+            
+            commonSymptoms.forEach(symptom => {
+                const symptomItem = document.createElement('div');
+                symptomItem.className = 'symptom-item';
+                symptomItem.innerHTML = `
+                    <input type="checkbox" id="symptom_${symptom.replace(/\s/g, '_')}" value="${symptom}">
+                    <label for="symptom_${symptom.replace(/\s/g, '_')}">${symptom}</label>
+                `;
+                symptomsGrid.appendChild(symptomItem);
+            });
+        }
+
+        function switchTab(tabName) {
+            // Hide all tabs
+            const tabContents = document.querySelectorAll('.tab-content');
+            tabContents.forEach(tab => tab.classList.remove('active'));
+            
+            const tabButtons = document.querySelectorAll('.nav-tab');
+            tabButtons.forEach(btn => btn.classList.remove('active'));
+            
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function analyzeDiagnosis() {
+            showLoading(true);
+            
+            // Collect patient data
+            patientData = {
+                name: document.getElementById('patientName').value,
+                age: document.getElementById('patientAge').value,
+                gender: document.getElementById('patientGender').value,
+                weight: document.getElementById('patientWeight').value,
+                chiefComplaint: document.getElementById('chiefComplaint').value,
+                medicalHistory: document.getElementById('medicalHistory').value,
+                symptoms: getSelectedSymptoms(),
+                additionalSymptoms: document.getElementById('additionalSymptoms').value
+            };
+
+            // Simulate AI analysis
+            setTimeout(() => {
+                const diagnosis = generateDiagnosis(patientData);
+                displayDiagnosisResults(diagnosis);
+                showLoading(false);
+            }, 2000);
+        }
+
+        function getSelectedSymptoms() {
+            const selectedSymptoms = [];
+            const checkboxes = document.querySelectorAll('#symptomsGrid input[type="checkbox"]:checked');
+            checkboxes.forEach(checkbox => {
+                selectedSymptoms.push(checkbox.value);
+            });
+            return selectedSymptoms;
+        }
+
+        function generateDiagnosis(data) {
+            // This would be replaced with actual AI/ML model
+            const possibleDiagnoses = [
+                {
+                    condition: "Viral Upper Respiratory Infection",
+                    confidence: 85,
+                    symptoms: ["fever", "cough", "headache"],
+                    treatment: "Rest, fluids, symptomatic treatment",
+                    referral: false,
+                    severity: "mild"
+                },
+                {
+                    condition: "Malaria",
+                    confidence: 70,
+                    symptoms: ["fever", "headache", "fatigue"],
+                    treatment: "Rapid diagnostic test, Artemisinin-based therapy",
+                    referral: true,
+                    severity: "moderate"
+                },
+                {
+                    condition: "Gastroenteritis",
+                    confidence: 60,
+                    symptoms: ["nausea", "vomiting", "diarrhea"],
+                    treatment: "ORS, electrolyte replacement, BRAT diet",
+                    referral: false,
+                    severity: "mild"
+                }
+            ];
+
+            // Simple matching algorithm (would be replaced with ML)
+            const matchedDiagnoses = possibleDiagnoses.filter(diagnosis => {
+                const matchCount = diagnosis.symptoms.filter(symptom => 
+                    data.symptoms.some(s => s.toLowerCase().includes(symptom))
+                ).length;
+                return matchCount > 0;
+            }).sort((a, b) => b.confidence - a.confidence);
+
+            return matchedDiagnoses.length > 0 ? matchedDiagnoses : possibleDiagnoses.slice(0, 3);
+        }
+
+        function displayDiagnosisResults(diagnoses) {
+            const resultsDiv = document.getElementById('diagnosisResults');
+            let html = '<div class="diagnosis-result"><h3>🔍 Diagnosis Results</h3>';
+
+            diagnoses.forEach((diagnosis, index) => {
+                const confidenceColor = diagnosis.confidence > 80 ? '#27ae60' : 
+                                       diagnosis.confidence > 60 ? '#f39c12' : '#e74c3c';
+                
+                html += `
+                    <div class="diagnosis-item">
+                        <h4>${diagnosis.condition}</h4>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" style="width: ${diagnosis.confidence}%; background: ${confidenceColor}"></div>
+                        </div>
+                        <p><strong>Confidence:</strong> ${diagnosis.confidence}%</p>
+                        <p><strong>Recommended Treatment:</strong> ${diagnosis.treatment}</p>
+                        ${diagnosis.referral ? 
+                            '<div class="alert alert-warning">⚠️ <strong>Specialist Referral Recommended</strong></div>' : 
+                            '<div class="alert alert-info">✅ Can be managed at primary care level</div>'
+                        }
+                        <button class="btn btn-secondary" onclick="showTreatmentProtocol('${diagnosis.condition}')">
+                            📋 View Treatment Protocol
+                        </button>
+                    </div>
+                `;
+            });
+
+            // Add critical alerts based on symptoms
+            if (patientData.symptoms.includes('Chest Pain') || patientData.symptoms.includes('Shortness of Breath')) {
+                html += '<div class="critical-alert">🚨 <strong>CRITICAL:</strong> Possible cardiac or respiratory emergency. Consider immediate referral.</div>';
+            }
+
+            html += '</div>';
+            resultsDiv.innerHTML = html;
+        }
+
+        function checkVitalSigns() {
+            const vitals = {
+                temperature: parseFloat(document.getElementById('temperature').value) || 0,
+                bpSys: parseInt(document.getElementById('bloodPressureSys').value) || 0,
+                bpDia: parseInt(document.getElementById('bloodPressureDia').value) || 0,
+                heartRate: parseInt(document.getElementById('heartRate').value) || 0,
+                respiratoryRate: parseInt(document.getElementById('respiratoryRate').value) || 0,
+                oxygenSaturation: parseInt(document.getElementById('oxygenSaturation').value) || 0
+            };
+
+            // Check each vital sign
+            checkTemperature(vitals.temperature);
+            checkBloodPressure(vitals.bpSys, vitals.bpDia);
+            checkHeartRate(vitals.heartRate);
+            checkRespiratoryRate(vitals.respiratoryRate);
+            checkOxygenSaturation(vitals.oxygenSaturation);
+
+            displayVitalAlerts(vitals);
+        }
+
+        function checkTemperature(temp) {
+            const statusElement = document.getElementById('tempStatus');
+            if (temp === 0) {
+                statusElement.textContent = 'Not Set';
+                statusElement.style.color = '#7f8c8d';
+            } else if (temp < 36.0) {
+                statusElement.textContent = 'Low';
+                statusElement.style.color = '#3498db';
+            } else if (temp >= 36.0 && temp <= 37.5) {
+                statusElement.textContent = 'Normal';
+                statusElement.style.color = '#27ae60';
+            } else if (temp > 37.5 && temp <= 39.0) {
+                statusElement.textContent = 'Fever';
+                statusElement.style.color = '#f39c12';
+            } else {
+                statusElement.textContent = 'High Fever';
+                statusElement.style.color = '#e74c3c';
+            }
+        }
+
+        function checkBloodPressure(sys, dia) {
+            const sysStatus = document.getElementById('bpSysStatus');
+            const diaStatus = document.getElementById('bpDiaStatus');
+            
+            // Systolic
+            if (sys === 0) {
+                sysStatus.textContent = 'Not Set';
+                sysStatus.style.color = '#7f8c8d';
+            } else if (sys < 90) {
+                sysStatus.textContent = 'Low';
+                sysStatus.style.color = '#3498db';
+            } else if (sys >= 90 && sys <= 120) {
+                sysStatus.textContent = 'Normal';
+                sysStatus.style.color = '#27ae60';
+            } else if (sys > 120 && sys <= 140) {
+                sysStatus.textContent = 'Elevated';
+                sysStatus.style.color = '#f39c12';
+            } else {
+                sysStatus.textContent = 'High';
+                sysStatus.style.color = '#e74c3c';
+            }
+
+            // Diastolic
+            if (dia === 0) {
+                diaStatus.textContent = 'Not Set';
+                diaStatus.style.color = '#7f8c8d';
+            } else if (dia < 60) {
+                diaStatus.textContent = 'Low';
+                diaStatus.style.color = '#3498db';
+            } else if (dia >= 60 && dia <= 80) {
+                diaStatus.textContent = 'Normal';
+                diaStatus.style.color = '#27ae60';
+            } else if (dia > 80 && dia <= 90) {
+                diaStatus.textContent = 'Elevated';
+                diaStatus.style.color = '#f39c12';
+            } else {
+                diaStatus.textContent = 'High';
+                diaStatus.style.color = '#e74c3c';
+            }
+        }
+
+        function checkHeartRate(hr) {
+            const statusElement = document.getElementById('hrStatus');
+            if (hr === 0) {
+                statusElement.textContent = 'Not Set';
+                statusElement.style.color = '#7f8c8d';
+            } else if (hr < 60) {
+                statusElement.textContent = 'Low';
+                statusElement.style.color = '#3498db';
+            } else if (hr >= 60 && hr <= 100) {
+                statusElement.textContent = 'Normal';
+                statusElement.style.color = '#27ae60';
+            } else {
+                statusElement.textContent = 'High';
+                statusElement.style.color = '#e74c3c';
+            }
+        }
+
+        function checkRespiratoryRate(rr) {
+            const statusElement = document.getElementById('rrStatus');
+            if (rr === 0) {
+                statusElement.textContent = 'Not Set';
+                statusElement.style.color = '#7f8c8d';
+            } else if (rr < 12) {
+                statusElement.textContent = 'Low';
+                statusElement.style.color = '#3498db';
+            } else if (rr >= 12 && rr <= 20) {
+                statusElement.textContent = 'Normal';
+                statusElement.style.color = '#27ae60';
+            } else {
+                statusElement.textContent = 'High';
+                statusElement.style.color = '#e74c3c';
+            }
+        }
+
+        function checkOxygenSaturation(o2) {
+            const statusElement = document.getElementById('o2Status');
+            if (o2 === 0) {
+                statusElement.textContent = 'Not Set';
+                statusElement.style.color = '#7f8c8d';
+            } else if (o2 < 90) {
+                statusElement.textContent = 'Critical';
+                statusElement.style.color = '#e74c3c';
+            } else if (o2 >= 90 && o2 < 95) {
+                statusElement.textContent = 'Low';
+                statusElement.style.color = '#f39c12';
+            } else {
+                statusElement.textContent = 'Normal';
+                statusElement.style.color = '#27ae60';
+            }
+        }
+
+        function displayVitalAlerts(vitals) {
+            const alertsDiv = document.getElementById('vitalAlertsDiv');
+            let alerts = [];
+
+            if (vitals.temperature > 39.0) {
+                alerts.push({type: 'danger', message: 'High fever detected - immediate attention required'});
+            }
+            if (vitals.bpSys > 180 || vitals.bpDia > 110) {
+                alerts.push({type: 'danger', message: 'Hypertensive crisis - emergency referral needed'});
+            }
+            if (vitals.heartRate > 120 || vitals.heartRate < 50) {
+                alerts.push({type: 'warning', message: 'Abnormal heart rate detected'});
+            }
+            if (vitals.oxygenSaturation < 90 && vitals.oxygenSaturation > 0) {
+                alerts.push({type: 'danger', message: 'Low oxygen saturation - oxygen therapy may be needed'});
+            }
+
+            let alertHtml = '';
+            alerts.forEach(alert => {
+                alertHtml += `<div class="alert alert-${alert.type}">⚠️ ${alert.message}</div>`;
+            });
+
+            alertsDiv.innerHTML = alertHtml;
+        }
+
+        function checkDrugInteractions() {
+            const currentMeds = document.getElementById('currentMedications').value;
+            const newMed = document.getElementById('newMedication').value;
+            
+            if (!currentMeds || !newMed) {
+                alert('Please enter both current medications and new medication');
+                return;
+            }
+
+            // Simulate drug interaction check
+            const interactions = simulateDrugInteractions(currentMeds, newMed);
+            displayMedicationResults(interactions);
+        }
+
+        function simulateDrugInteractions(currentMeds, newMed) {
+            // This would integrate with a real drug interaction database
+            const commonInteractions = [
+                {
+                    drug1: 'warfarin',
+                    drug2: 'aspirin',
+                    severity: 'high',
+                    description: 'Increased bleeding risk'
+                },
+                {
+                    drug1: 'metformin',
+                    drug2: 'contrast dye',
+                    severity: 'moderate',
+                    description: 'Risk of lactic acidosis'
+                }
+            ];
+
+            const found = commonInteractions.filter(interaction => 
+                (currentMeds.toLowerCase().includes(interaction.drug1) && newMed.toLowerCase().includes(interaction.drug2)) ||
+                (currentMeds.toLowerCase().includes(interaction.drug2) && newMed.toLowerCase().includes(interaction.drug1))
+            );
+
+            return {
+                interactions: found,
+                safe: found.length === 0
+            };
+        }
+
+        function displayMedicationResults(results) {
+            const resultsDiv = document.getElementById('medicationResults');
+            let html = '';
+
+            if (results.safe) {
+                html = '<div class="alert alert-info">✅ No major drug interactions detected</div>';
+            } else {
+                html = '<div class="alert alert-warning"><h4>⚠️ Drug Interactions Found:</h4>';
+                results.interactions.forEach(interaction => {
+                    html += `
+                        <div class="drug-interaction">
+                            <strong>${interaction.drug1} + ${interaction.drug2}</strong><br>
+                            Severity: <span style="color: ${interaction.severity === 'high' ? '#e74c3c' : '#f39c12'}">${interaction.severity}</span><br>
+                            ${interaction.description}
+                        </div>
+                    `;
+                });
+                html += '</div>';
+            }
+
+            resultsDiv.innerHTML = html;
+        }
+
+        function getDosageRecommendation() {
+            const age = parseInt(document.getElementById('patientAge').value);
+            const weight = parseFloat(document.getElementById('patientWeight').value);
+            const newMed = document.getElementById('newMedication').value;
+
+            if (!age || !weight || !newMed) {
+                alert('Please enter patient age, weight, and medication name');
+                return;
+            }
+
+            const dosage = calculateDosage(newMed, age, weight);
+            displayDosageRecommendation(newMed, dosage);
+        }
+
+        function calculateDosage(medication, age, weight) {
+            // Simplified dosage calculation - would use proper pharmaceutical databases
+            const dosageRules = {
+                'paracetamol': {
+                    adultDose: '500-1000mg every 6 hours',
+                    pediatricDose: '10-15mg/kg every 4-6 hours',
+                    maxDaily: weight > 50 ? '4000mg' : `${weight * 60}mg`
+                },
+                'amoxicillin': {
+                    adultDose: '500mg every 8 hours',
+                    pediatricDose: '25-45mg/kg/day divided every 8 hours',
+                    maxDaily: '3000mg'
+                },
+                'metformin': {
+                    adultDose: '500mg twice daily',
+                    pediatricDose: 'Not recommended under 18',
+                    maxDaily: '2000mg'
+                }
+            };
+
+            const medLower = medication.toLowerCase();
+            const rule = dosageRules[medLower] || {
+                adultDose: 'Consult drug reference',
+                pediatricDose: 'Consult pediatric dosing guide',
+                maxDaily: 'See prescribing information'
+            };
+
+            return {
+                recommended: age >= 18 ? rule.adultDose : rule.pediatricDose,
+                maxDaily: rule.maxDaily,
+                weight: weight,
+                age: age
+            };
+        }
+
+        function displayDosageRecommendation(medication, dosage) {
+            const resultsDiv = document.getElementById('medicationResults');
+            const html = `
+                <div class="diagnosis-item">
+                    <h4>💊 Dosage Recommendation for ${medication}</h4>
+                    <p><strong>Recommended Dose:</strong> ${dosage.recommended}</p>
+                    <p><strong>Maximum Daily Dose:</strong> ${dosage.maxDaily}</p>
+                    <p><strong>Patient Weight:</strong> ${dosage.weight}kg</p>
+                    <p><strong>Patient Age:</strong> ${dosage.age} years</p>
+                    <div class="alert alert-warning">
+                        ⚠️ This is a general guideline. Always consult prescribing information and consider individual patient factors.
+                    </div>
+                </div>
+            `;
+            resultsDiv.innerHTML = html;
+        }
+
+        function generateReferral() {
+            const reason = document.getElementById('referralReason').value;
+            const specialistType = document.getElementById('specialistType').value;
+            const urgency = document.getElementById('urgencyLevel').value;
+
+            if (!reason || !specialistType || !urgency) {
+                alert('Please fill in all referral fields');
+                return;
+            }
+
+            const referralData = {
+                patient: patientData,
+                reason: reason,
+                specialist: specialistType,
+                urgency: urgency,
+                referringPhysician: 'Primary Health Center',
+                date: new Date().toLocaleDateString()
+            };
+
+            displayReferralResults(referralData);
+        }
+
+        function displayReferralResults(referral) {
+            const resultsDiv = document.getElementById('referralResults');
+            const urgencyColor = referral.urgency === 'emergency' ? '#e74c3c' : 
+                                referral.urgency === 'urgent' ? '#f39c12' : '#27ae60';
+
+            const html = `
+                <div class="diagnosis-result">
+                    <h3>📋 Referral Generated</h3>
+                    <div class="diagnosis-item">
+                        <h4>Patient: ${referral.patient.name || 'Not specified'}</h4>
+                        <p><strong>Age/Gender:</strong> ${referral.patient.age || 'N/A'} years, ${referral.patient.gender || 'N/A'}</p>
+                        <p><strong>Referring to:</strong> ${referral.specialist}</p>
+                        <p><strong>Urgency:</strong> <span style="color: ${urgencyColor}; font-weight: bold;">${referral.urgency.toUpperCase()}</span></p>
+                        <p><strong>Reason:</strong> ${referral.reason}</p>
+                        <p><strong>Date:</strong> ${referral.date}</p>
+                        <p><strong>Referring Center:</strong> ${referral.referringPhysician}</p>
+                        
+                        <div class="alert alert-info">
+                            📞 <strong>Next Steps:</strong><br>
+                            1. Print this referral letter<br>
+                            2. Contact specialist center for appointment<br>
+                            3. Provide patient with relevant medical records<br>
+                            4. Follow up on appointment status
+                        </div>
+                        
+                        <button class="btn" onclick="printReferral()">🖨️ Print Referral</button>
+                    </div>
+                </div>
+            `;
+            resultsDiv.innerHTML = html;
+        }
+
+        function searchKnowledge(query) {
+            if (!query || query.length < 2) {
+                // Show default content
+                showDefaultKnowledge();
+                return;
+            }
+
+            // Simulate knowledge base search
+            const knowledgeBase = [
+                {
+                    title: "Malaria Management",
+                    content: "Rapid diagnostic test (RDT) recommended. If positive, start Artemisinin-based combination therapy (ACT). Monitor for severe malaria symptoms.",
+                    category: "Infectious Disease"
+                },
+                {
+                    title: "Diabetes Care in Rural Settings",
+                    content: "Regular blood glucose monitoring, dietary counseling, medication compliance. HbA1c every 3-6 months. Watch for complications.",
+                    category: "Chronic Disease"
+                },
+                {
+                    title: "Hypertension Management",
+                    content: "Lifestyle modifications first. ACE inhibitors or ARBs as first-line. Target <140/90 mmHg for most patients.",
+                    category: "Cardiovascular"
+                },
+                {
+                    title: "Diarrheal Disease Treatment",
+                    content: "ORS therapy is key. Zinc supplementation for children. Antibiotics only if bacterial infection suspected.",
+                    category: "Gastrointestinal"
+                }
+            ];
+
+            const results = knowledgeBase.filter(item => 
+                item.title.toLowerCase().includes(query.toLowerCase()) ||
+                item.content.toLowerCase().includes(query.toLowerCase())
+            );
+
+            displayKnowledgeResults(results, query);
+        }
+
+        function displayKnowledgeResults(results, query) {
+            const resultsDiv = document.getElementById('knowledgeResults');
+            let html = '';
+
+            if (results.length === 0) {
+                html = `<div class="alert alert-info">No results found for "${query}". Try different keywords.</div>`;
+                showDefaultKnowledge();
+            } else {
+                html = `<div class="diagnosis-result"><h3>Search Results for "${query}"</h3>`;
+                results.forEach(result => {
+                    html += `
+                        <div class="diagnosis-item">
+                            <h4>${result.title}</h4>
+                            <p><strong>Category:</strong> ${result.category}</p>
+                            <p>${result.content}</p>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+            }
+
+            resultsDiv.innerHTML = html;
+        }
+
+        function showDefaultKnowledge() {
+            const resultsDiv = document.getElementById('knowledgeResults');
+            resultsDiv.innerHTML = `
+                <div class="diagnosis-item">
+                    <h4>Common Rural Health Issues</h4>
+                    <ul>
+                        <li><strong>Malaria:</strong> Fever, chills, headache - Use rapid diagnostic tests</li>
+                        <li><strong>Dengue:</strong> High fever, severe headache, muscle pain - Monitor platelet count</li>
+                        <li><strong>Diarrheal Diseases:</strong> Loose stools, dehydration - ORS therapy</li>
+                        <li><strong>Respiratory Infections:</strong> Cough, fever, breathing difficulty</li>
+                        <li><strong>Diabetes:</strong> Excessive thirst, urination, fatigue - Blood glucose monitoring</li>
+                        <li><strong>Hypertension:</strong> Often asymptomatic - Regular BP monitoring</li>
+                        <li><strong>Anemia:</strong> Weakness, pallor, fatigue - Iron supplementation</li>
+                    </ul>
+                </div>
+            `;
+        }
+
+        function showTreatmentProtocol(condition) {
+            const protocols = {
+                "Viral Upper Respiratory Infection": {
+                    immediate: "Rest, adequate fluids, paracetamol for fever",
+                    medication: "Paracetamol 500mg every 6 hours, Throat lozenges",
+                    monitoring: "Temperature, symptom progression",
+                    followup: "Return if symptoms worsen or persist >7 days",
+                    redflags: "High fever >39°C, difficulty breathing, severe throat pain"
+                },
+                "Malaria": {
+                    immediate: "Rapid diagnostic test (RDT), fever management",
+                    medication: "Artemisinin-based combination therapy (ACT) as per weight",
+                    monitoring: "Temperature, parasite clearance, complications",
+                    followup: "Day 3 and Day 7 for treatment response",
+                    redflags: "Altered consciousness, severe anemia, respiratory distress"
+                },
+                "Gastroenteritis": {
+                    immediate: "ORS therapy, assess dehydration",
+                    medication: "ORS, Zinc (for children), probiotics",
+                    monitoring: "Hydration status, stool frequency",
+                    followup: "Daily until resolved",
+                    redflags: "Severe dehydration, blood in stool, high fever"
+                }
+            };
+
+            const protocol = protocols[condition] || {
+                immediate: "Symptomatic treatment",
+                medication: "As clinically indicated",
+                monitoring: "Vital signs and symptoms",
+                followup: "As clinically appropriate",
+                redflags: "Any deterioration in condition"
+            };
+
+            const modalContent = document.getElementById('treatmentContent');
+            modalContent.innerHTML = `
+                <h2>Treatment Protocol: ${condition}</h2>
+                <div class="diagnosis-item">
+                    <h4>🚨 Immediate Actions</h4>
+                    <p>${protocol.immediate}</p>
+                </div>
+                <div class="diagnosis-item">
+                    <h4>💊 Medications</h4>
+                    <p>${protocol.medication}</p>
+                </div>
+                <div class="diagnosis-item">
+                    <h4>📊 Monitoring</h4>
+                    <p>${protocol.monitoring}</p>
+                </div>
+                <div class="diagnosis-item">
+                    <h4>📅 Follow-up</h4>
+                    <p>${protocol.followup}</p>
+                </div>
+                <div class="alert alert-danger">
+                    <h4>🚩 Red Flags - Immediate Referral</h4>
+                    <p>${protocol.redflags}</p>
+                </div>
+            `;
+
+            document.getElementById('treatmentModal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('treatmentModal').style.display = 'none';
+        }
+
+        function printReferral() {
+            window.print();
+        }
+
+        function showLoading(show) {
+            document.getElementById('loadingDiv').style.display = show ? 'block' : 'none';
+        }
+
+        function changeLanguage() {
+            const lang = document.getElementById('languageSelect').value;
+            if (translations[lang]) {
+                Object.keys(translations[lang]).forEach(key => {
+                    const element = document.getElementById(key);
+                    if (element) {
+                        if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') {
+                            element.placeholder = translations[lang][key];
+                        } else {
+                            element.textContent = translations[lang][key];
+                        }
+                    }
+                });
+            }
+        }
+
+        function checkConnectivity() {
+            const updateStatus = () => {
+                const indicator = document.getElementById('offlineIndicator');
+                if (navigator.onLine) {
+                    indicator.textContent = '📶 Online';
+                    indicator.className = 'offline-indicator online-indicator';
+                    indicator.style.display = 'none';
+                    offlineMode = false;
+                } else {
+                    indicator.textContent = '📶 Offline Mode';
+                    indicator.className = 'offline-indicator';
+                    indicator.style.display = 'block';
+                    offlineMode = true;
+                }
+            };
+
+            updateStatus();
+            window.addEventListener('online', updateStatus);
+            window.addEventListener('offline', updateStatus);
+        }
+
+        function loadOfflineData() {
+            // In a real implementation, this would load cached data
+            if (offlineMode) {
+                console.log('Loading offline data...');
+            }
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('treatmentModal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        };
+    </script>
+</body>
+</html>
+                
